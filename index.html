@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FT Creative Lab</title>
+    <!-- Use Tailwind CSS for a responsive, utility-first design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #fff; /* Fallback for older browsers */
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0); /* Light gradient background */
+            color: #1f2937;
+        }
+        .section {
+            padding: 8rem 2rem;
+        }
+        /* Custom CSS for a unique hover effect on cards */
+        .custom-card {
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            padding: 2.5rem;
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            cursor: pointer;
+        }
+        .custom-card:hover {
+            transform: scale(1.02);
+            box-shadow: 0 20px 30px -5px rgba(23, 198, 255, 0.2), 0 10px 15px -5px rgba(23, 198, 255, 0.04);
+        }
+
+        /* Responsive timeline styles */
+        .timeline-item {
+            position: relative;
+            padding-left: 2.5rem;
+            margin-bottom: 2rem;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 0.5rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #94a3b8;
+        }
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0.5rem;
+            width: 1.25rem;
+            height: 1.25rem;
+            background-color: #f8fafc;
+            border: 2px solid #94a3b8;
+            border-radius: 50%;
+            z-index: 10;
+        }
+
+        /* Modal specific styles for responsiveness */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+        .modal-content {
+            background-color: #ffffff;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 800px;
+            position: relative;
+            animation-name: animatetop;
+            animation-duration: 0.4s;
+        }
+        @keyframes animatetop {
+            from { top: -300px; opacity: 0; }
+            to { top: 0; opacity: 1; }
+        }
+        .close-button {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: #0f172a;
+            text-decoration: none;
+        }
+
+        /* Mobile-specific sidebar styles */
+        .sidebar {
+            height: 100%;
+            width: 0; /* Starts hidden */
+            position: fixed;
+            z-index: 101;
+            top: 0;
+            right: 0;
+            background-color: #ffffff;
+            overflow-x: hidden;
+            transition: 0.5s;
+            padding-top: 60px;
+        }
+        .sidebar.open {
+            width: 250px;
+        }
+        .sidebar a {
+            padding: 8px 8px 8px 32px;
+            text-decoration: none;
+            font-size: 25px;
+            color: #64748b;
+            display: block;
+            transition: 0.3s;
+        }
+        .sidebar a:hover {
+            color: #38bdf8;
+        }
+        .sidebar .close-btn {
+            position: absolute;
+            top: 0;
+            right: 25px;
+            font-size: 36px;
+            margin-left: 50px;
+        }
+        
+        /* Game specific styles - now fully fluid and responsive */
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            max-width: 300px; /* Limits the max size on larger screens */
+            width: 90%; /* Makes the board fluid on small screens */
+            margin: 0 auto;
+            border: 4px solid #94a3b8;
+            border-radius: 1rem;
+            overflow: hidden;
+            aspect-ratio: 1 / 1; /* Keeps the board square */
+        }
+        .cell {
+            background-color: #f1f5f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 10vw; /* Scales font size with viewport width */
+            max-font-size: 3rem; /* Prevents font from getting too large */
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            border: 4px solid #94a3b8;
+        }
+        @media (min-width: 640px) { /* Adjust font size for larger screens */
+            .cell {
+                font-size: 3rem;
+            }
+        }
+        .cell:hover {
+            background-color: #e2e8f0;
+        }
+        /* Remove the last border for a clean look */
+        .cell:nth-child(3n) { border-right: none; }
+        .cell:nth-child(n+7) { border-bottom: none; }
+        .cell:nth-child(3n+1) { border-left: none; }
+        .cell:nth-child(-n+3) { border-top: none; }
+
+        .cell.x-color { color: #ef4444; } /* red-500 */
+        .cell.o-color { color: #38bdf8; } /* sky-400 */
+    </style>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="antialiased">
+    <!-- Desktop Navigation -->
+    <nav class="fixed w-full z-50 bg-white bg-opacity-80 backdrop-blur-md transition-all duration-300 hidden md:block shadow-sm">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <a href="#hero" class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-500 to-sky-600">
+                FT Creative Lab
+            </a>
+            <div class="flex space-x-6 text-sm">
+                <a href="#about" class="hover:text-cyan-600 transition-colors duration-300">About</a>
+                <a href="#skills" class="hover:text-cyan-600 transition-colors duration-300">Skills</a>
+                <a href="#timeline" class="hover:text-cyan-600 transition-colors duration-300">Timeline</a>
+                <a href="#projects" class="hover:text-cyan-600 transition-colors duration-300">Projects</a>
+                <a href="#testimonials" class="hover:text-cyan-600 transition-colors duration-300">Testimonials</a>
+                <a href="#awards" class="hover:text-cyan-600 transition-colors duration-300">Awards</a>
+                <a href="#game" class="hover:text-cyan-600 transition-colors duration-300">Game</a>
+                <a href="#contact" class="hover:text-cyan-600 transition-colors duration-300">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Navigation (Hamburger Icon) -->
+    <div class="fixed top-4 right-4 z-[101] md:hidden">
+        <button id="open-sidebar" class="text-slate-800 text-3xl p-2 rounded-md focus:outline-none">
+            <i class="fas fa-bars"></i>
+        </button>
+    </div>
+
+    <!-- Side Navigation Bar -->
+    <div id="sidebar" class="sidebar shadow-lg">
+        <a href="javascript:void(0)" class="close-btn text-slate-800" onclick="closeSidebar()">&times;</a>
+        <a href="#about" class="hover:text-slate-800 transition-colors duration-300 text-slate-600 text-lg py-4" onclick="closeSidebar()">About</a>
+        <a href="#skills" class="hover:text-slate-800 transition-colors duration-300 text-slate-600 text-lg py-4" onclick="closeSidebar()">Skills</a>
+        <a href="#timeline" class="hover:text-slate-800 transition-colors duration-300 text-slate-600 text-lg py-4" onclick="closeSidebar()">Timeline</a>
+        <a href="#projects" class="hover:text-slate-800 transition-colors duration-300 text-slate-600 text-lg py-4" onclick="closeSidebar()">Projects</a>
+        <a href="#testimonials" class="hover:text-slate-800 transition-colors duration-300 text-slate-600 text-lg py-4" onclick="closeSidebar()">Testimonials</a>
+        <a href="#awards" class="hover:text-slate-800 transition-colors duration-300 text-slate-600 text-lg py-4" onclick="closeSidebar()">Awards</a>
+        <a href="#game" class="hover:text-slate-800 transition-colors duration-300 text-slate-600 text-lg py-4" onclick="closeSidebar()">Game</a>
+        <a href="#contact" class="hover:text-slate-800 transition-colors duration-300 text-slate-600 text-lg py-4" onclick="closeSidebar()">Contact</a>
+    </div>
+
+    <main>
+        <!-- Hero Section - Uses responsive text sizing -->
+        <section id="hero" class="section min-h-screen flex items-center justify-center text-center">
+            <div class="p-4 sm:p-10 rounded-3xl">
+                <h1 class="text-5xl sm:text-6xl md:text-8xl font-bold mb-4 text-slate-900">Faith Tolu</h1>
+                <p class="text-lg sm:text-xl md:text-2xl text-slate-600 max-w-2xl mx-auto">
+                    Welcome to FT Creative Lab. I'm a Passionate Web Developer & UI/UX Designer.
+                </p>
+                <a href="#projects" class="mt-8 inline-block px-6 sm:px-8 py-3 sm:py-4 bg-cyan-500 text-white font-semibold rounded-full shadow-lg hover:bg-cyan-600 transition-colors duration-300">
+                    See My Work
+                </a>
+            </div>
+        </section>
+
+        <!-- About Section - Responsive grid layout -->
+        <section id="about" class="section text-center">
+            <div class="container mx-auto max-w-4xl">
+                <h2 class="text-4xl font-bold mb-8">About Me</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div class="flex justify-center">
+                        <img src="https://placehold.co/300x300/e2e8f0/64748b?text=Your+Photo" alt="Your Photo" class="w-56 h-56 sm:w-64 sm:h-64 md:w-80 md:h-80 rounded-full object-cover border-4 border-cyan-500 shadow-xl">
+                    </div>
+                    <div class="text-left leading-relaxed text-slate-700">
+                        <p class="mb-4">
+                            Hello! My name is Faith Tolu, and this is FT Creative Lab. I'm a self-taught web developer with a passion for creating beautiful and functional websites. With a strong foundation in HTML, CSS, and JavaScript, I specialize in building responsive user interfaces and dynamic web applications.
+                        </p>
+                        <p>
+                            My journey into web development started with a curiosity for how websites work, which quickly evolved into a full-fledged passion. I love solving problems and turning complex ideas into simple, elegant solutions. I am always eager to learn new technologies and improve my skills to deliver high-quality work.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Skills Section - Responsive grid layout -->
+        <section id="skills" class="section bg-slate-100 text-center">
+            <div class="container mx-auto max-w-5xl">
+                <h2 class="text-4xl font-bold mb-12">My Skills</h2>
+                <p class="text-slate-600 mb-12 max-w-3xl mx-auto">
+                    Here are some of the technologies and tools I'm proficient in, which I use to bring ideas to life.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- Skill Card 1 -->
+                    <div class="custom-card flex flex-col items-center text-center shadow-lg">
+                        <i class="fab fa-html5 text-6xl text-orange-500 mb-4"></i>
+                        <h3 class="text-2xl font-semibold text-slate-800 mb-2">HTML5</h3>
+                        <p class="text-slate-500">Semantic markup and a solid understanding of web standards.</p>
+                    </div>
+                    <!-- Skill Card 2 -->
+                    <div class="custom-card flex flex-col items-center text-center shadow-lg">
+                        <i class="fab fa-css3-alt text-6xl text-blue-500 mb-4"></i>
+                        <h3 class="text-2xl font-semibold text-slate-800 mb-2">CSS3 & Tailwind</h3>
+                        <p class="text-slate-500">Modern styling, responsive design, and utility-first frameworks.</p>
+                    </div>
+                    <!-- Skill Card 3 -->
+                    <div class="custom-card flex flex-col items-center text-center shadow-lg">
+                        <i class="fab fa-js-square text-6xl text-yellow-500 mb-4"></i>
+                        <h3 class="text-2xl font-semibold text-slate-800 mb-2">JavaScript (ES6+)</h3>
+                        <p class="text-slate-500">Building dynamic and interactive web applications.</p>
+                    </div>
+                    <!-- Skill Card 4 -->
+                    <div class="custom-card flex flex-col items-center text-center shadow-lg">
+                        <i class="fab fa-react text-6xl text-cyan-500 mb-4"></i>
+                        <h3 class="text-2xl font-semibold text-slate-800 mb-2">React</h3>
+                        <p class="text-slate-500">Creating scalable and component-based user interfaces.</p>
+                    </div>
+                    <!-- Skill Card 5 -->
+                    <div class="custom-card flex flex-col items-center text-center shadow-lg">
+                        <i class="fas fa-database text-6xl text-emerald-500 mb-4"></i>
+                        <h3 class="text-2xl font-semibold text-slate-800 mb-2">Databases</h3>
+                        <p class="text-slate-500">Experience with both SQL and NoSQL databases.</p>
+                    </div>
+                    <!-- Skill Card 6 -->
+                    <div class="custom-card flex flex-col items-center text-center shadow-lg">
+                        <i class="fab fa-git-alt text-6xl text-purple-600 mb-4"></i>
+                        <h3 class="text-2xl font-semibold text-slate-800 mb-2">Git & GitHub</h3>
+                        <p class="text-slate-500">Version control and collaborative development workflows.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Professional Timeline Section - Responsive list layout -->
+        <section id="timeline" class="section text-center">
+            <div class="container mx-auto max-w-3xl">
+                <h2 class="text-4xl font-bold mb-12">Professional Timeline</h2>
+                <div class="text-left space-y-8">
+                    <!-- Timeline Item 1 -->
+                    <div class="timeline-item">
+                        <h3 class="text-xl font-semibold text-slate-800">Lead Web Developer</h3>
+                        <p class="text-sm text-slate-500 mt-1">Tech Solutions Inc. | 2022 - Present</p>
+                        <p class="text-slate-600 mt-2 leading-relaxed">
+                            Led a team of developers in designing and implementing a new e-commerce platform, resulting in a 30% increase in user engagement. Managed front-end and back-end development, ensuring code quality and timely delivery.
+                        </p>
+                    </div>
+                    <!-- Timeline Item 2 -->
+                    <div class="timeline-item">
+                        <h3 class="text-xl font-semibold text-slate-800">Junior Software Engineer</h3>
+                        <p class="text-sm text-slate-500 mt-1">Creative Designs Co. | 2020 - 2022</p>
+                        <p class="text-slate-600 mt-2 leading-relaxed">
+                            Developed and maintained responsive websites and web applications for various clients. Collaborated with designers to translate wireframes and mockups into functional web interfaces.
+                        </p>
+                    </div>
+                    <!-- Timeline Item 3 -->
+                    <div class="timeline-item">
+                        <h3 class="text-xl font-semibold text-slate-800">Bachelor of Science in Computer Science</h3>
+                        <p class="text-sm text-slate-500 mt-1">University of Technology | 2016 - 2020</p>
+                        <p class="text-slate-600 mt-2 leading-relaxed">
+                            Focused on software engineering principles, data structures, and algorithms. Completed a capstone project on a real-time data visualization application.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Projects Section - Responsive grid layout -->
+        <section id="projects" class="section text-center">
+            <div class="container mx-auto">
+                <h2 class="text-4xl font-bold mb-12">My Projects</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- Project Card 1 -->
+                    <div class="custom-card shadow-lg" onclick="openModal('project1')">
+                        <img src="https://placehold.co/400x250/e2e8f0/64748b?text=E-commerce+Site" alt="E-commerce Site" class="rounded-xl mb-4 w-full">
+                        <h3 class="text-2xl font-semibold text-slate-800 mb-2">E-commerce Site</h3>
+                        <p class="text-slate-500 mb-4">A fully responsive online store with a dynamic product catalog and shopping cart functionality.</p>
+                        <span class="inline-block text-cyan-600 font-medium">View Case Study →</span>
+                    </div>
+                    <!-- Project Card 2 -->
+                    <div class="custom-card shadow-lg" onclick="openModal('project2')">
+                        <img src="https://placehold.co/400x250/e2e8f0/64748b?text=Real+Estate+App" alt="Real Estate App" class="rounded-xl mb-4 w-full">
+                        <h3 class="text-2xl font-semibold text-slate-800 mb-2">Real Estate App</h3>
+                        <p class="text-slate-500 mb-4">An interactive real estate platform with advanced property search and map integration.</p>
+                        <span class="inline-block text-cyan-600 font-medium">View Case Study →</span>
+                    </div>
+                    <!-- Project Card 3 -->
+                    <div class="custom-card shadow-lg" onclick="openModal('project3')">
+                        <img src="https://placehold.co/400x250/e2e8f0/64748b?text=Travel+Blog" alt="Travel Blog" class="rounded-xl mb-4 w-full">
+                        <h3 class="text-2xl font-semibold text-slate-800 mb-2">Travel Blog</h3>
+                        <p class="text-slate-500 mb-4">A modern and clean travel blog with a focus on high-quality visuals and user-friendly navigation.</p>
+                        <span class="inline-block text-cyan-600 font-medium">View Case Study →</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Testimonials Section -->
+        <section id="testimonials" class="section bg-slate-100 text-center">
+            <div class="container mx-auto max-w-5xl">
+                <h2 class="text-4xl font-bold mb-12">What Clients Say</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    <!-- Testimonial Card 1 -->
+                    <div class="bg-white p-8 rounded-2xl shadow-xl flex flex-col items-center">
+                        <i class="fas fa-quote-left text-cyan-600 text-4xl mb-4"></i>
+                        <p class="text-slate-700 italic mb-4">"Faith is an exceptional developer who delivered a fantastic website ahead of schedule. Their attention to detail and commitment to quality is second to none."</p>
+                        <div class="text-slate-800 font-semibold">Jane Doe</div>
+                        <div class="text-sm text-slate-500">CEO, Creative Solutions</div>
+                    </div>
+                    <!-- Testimonial Card 2 -->
+                    <div class="bg-white p-8 rounded-2xl shadow-xl flex flex-col items-center">
+                        <i class="fas fa-quote-left text-cyan-600 text-4xl mb-4"></i>
+                        <p class="text-slate-700 italic mb-4">"Working with Faith was a pleasure. They quickly understood our needs and developed a robust, user-friendly application that exceeded our expectations."</p>
+                        <div class="text-slate-800 font-semibold">John Smith</div>
+                        <div class="text-sm text-slate-500">Lead Designer, Digital Agency</div>
+                    </div>
+                    <!-- Testimonial Card 3 -->
+                    <div class="bg-white p-8 rounded-2xl shadow-xl flex flex-col items-center">
+                        <i class="fas fa-quote-left text-cyan-600 text-4xl mb-4"></i>
+                        <p class="text-slate-700 italic mb-4">"I highly recommend Faith for any web development project. The communication was excellent, and the final product was exactly what we envisioned and more."</p>
+                        <div class="text-slate-800 font-semibold">Sarah Chen</div>
+                        <div class="text-sm text-slate-500">Founder, E-commerce Startup</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Awards & Certifications Section -->
+        <section id="awards" class="section text-center">
+            <div class="container mx-auto max-w-3xl">
+                <h2 class="text-4xl font-bold mb-12">Awards & Certifications</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
+                    <!-- Award/Cert 1 -->
+                    <div class="bg-white p-6 rounded-xl flex items-start gap-4 shadow-xl">
+                        <i class="fas fa-medal text-3xl text-yellow-500"></i>
+                        <div>
+                            <h3 class="text-xl font-semibold text-slate-800">Top Developer Award</h3>
+                            <p class="text-slate-500">Tech Solutions Inc. | 2023</p>
+                            <p class="text-slate-600 mt-2">Recognized for outstanding contributions to the company's flagship product development.</p>
+                        </div>
+                    </div>
+                    <!-- Award/Cert 2 -->
+                    <div class="bg-white p-6 rounded-xl flex items-start gap-4 shadow-xl">
+                        <i class="fas fa-certificate text-3xl text-sky-500"></i>
+                        <div>
+                            <h3 class="text-xl font-semibold text-slate-800">Full-Stack Web Development</h3>
+                            <p class="text-slate-500">Coursera | 2021</p>
+                            <p class="text-slate-600 mt-2">Completed an intensive course covering modern front-end and back-end technologies.</p>
+                        </div>
+                    </div>
+                    <!-- Award/Cert 3 -->
+                    <div class="bg-white p-6 rounded-xl flex items-start gap-4 shadow-xl">
+                        <i class="fas fa-star text-3xl text-emerald-500"></i>
+                        <div>
+                            <h3 class="text-xl font-semibold text-slate-800">Innovation Challenge Winner</h3>
+                            <p class="text-slate-500">University of Technology | 2020</p>
+                            <p class="text-slate-600 mt-2">Awarded for creating a unique data visualization tool during the annual hackathon.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Game Section -->
+        <section id="game" class="section bg-slate-100 text-center">
+            <div class="container mx-auto max-w-2xl">
+                <h2 class="text-4xl font-bold mb-8">Play a Game!</h2>
+                <p class="text-slate-600 mb-8 max-w-xl mx-auto">
+                    Take a break and challenge the computer to a game of Tic-Tac-Toe. This game is built entirely in HTML, CSS, and JavaScript, demonstrating interactive UI development.
+                </p>
+                <div class="bg-white p-8 rounded-2xl shadow-xl flex flex-col items-center">
+                    <div id="game-status" class="text-xl font-semibold text-slate-800 mb-4">Your Turn (Player X)</div>
+                    <div id="game-board">
+                        <!-- Game cells will be generated by JavaScript -->
+                    </div>
+                    <button id="reset-button" class="mt-8 px-6 py-2 bg-cyan-500 text-white font-semibold rounded-lg shadow-md hover:bg-cyan-600 transition-colors duration-300">
+                        Reset Game
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contact" class="section text-center">
+            <div class="container mx-auto max-w-2xl">
+                <h2 class="text-4xl font-bold mb-8">Get in Touch</h2>
+                <p class="text-slate-600 mb-8">
+                    I'm always open to new opportunities and collaborations. Feel free to reach out to me via the form below.
+                </p>
+                <form id="contact-form" class="bg-white p-8 rounded-2xl shadow-xl">
+                    <div class="mb-6">
+                        <input type="text" id="name" name="name" placeholder="Your Name" class="w-full px-4 py-3 bg-slate-100 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500" required>
+                    </div>
+                    <div class="mb-6">
+                        <input type="email" id="email" name="email" placeholder="Your Email" class="w-full px-4 py-3 bg-slate-100 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500" required>
+                    </div>
+                    <div class="mb-6">
+                        <textarea id="message" name="message" rows="5" placeholder="Your Message" class="w-full px-4 py-3 bg-slate-100 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500" required></textarea>
+                    </div>
+                    <button type="submit" class="w-full px-6 py-3 bg-cyan-500 text-white font-semibold rounded-lg shadow-md hover:bg-cyan-600 transition-colors duration-300">
+                        Send Message
+                    </button>
+                    <div id="status-message" class="mt-4 text-center text-sm font-semibold"></div>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-slate-100 py-6 text-center text-slate-500 text-sm">
+        <p>&copy; 2025 FT Creative Lab. All Rights Reserved.</p>
+    </footer>
+
+    <!-- Case Study Modal -->
+    <div id="caseStudyModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" onclick="closeModal()">&times;</span>
+            <h2 id="modal-title" class="text-3xl font-bold mb-4 text-slate-800"></h2>
+            <div class="space-y-6 text-slate-700">
+                <div id="modal-image-container" class="my-4"></div>
+                <div>
+                    <h3 class="text-xl font-semibold mb-2">Project Overview</h3>
+                    <p id="modal-overview" class="leading-relaxed"></p>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold mb-2">Problem</h3>
+                    <p id="modal-problem" class="leading-relaxed"></p>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold mb-2">Solution</h3>
+                    <p id="modal-solution" class="leading-relaxed"></p>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold mb-2">Results</h3>
+                    <p id="modal-results" class="leading-relaxed"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Project data for the case studies
+        const projectData = {
+            'project1': {
+                title: 'E-commerce Site',
+                image: 'https://placehold.co/800x500/e2e8f0/64748b?text=E-commerce+Site+Case+Study',
+                overview: 'A full-stack e-commerce platform designed to sell handmade goods. The goal was to create a seamless shopping experience from product discovery to checkout.',
+                problem: 'The client needed a scalable online store that could handle a growing product catalog and a high volume of traffic. Their previous solution was a static site that was difficult to update.',
+                solution: 'I developed a dynamic, database-driven platform with a modern front-end using Tailwind CSS and JavaScript. This enabled easy product management and a responsive user interface across all devices.',
+                results: 'The new site led to a 30% increase in average order value and a 50% reduction in bounce rate, resulting in higher sales and customer satisfaction.'
+            },
+            'project2': {
+                title: 'Real Estate App',
+                image: 'https://placehold.co/800x500/e2e8f0/64748b?text=Real+Estate+App+Case+Study',
+                overview: 'An interactive real estate application that helps users find and explore properties with detailed information and a dynamic map.',
+                problem: 'Finding property listings online was cumbersome and lacked key interactive features. Users wanted a way to visualize properties on a map and filter them based on multiple criteria.',
+                solution: 'I built a single-page application that uses a public API to fetch property data and a mapping service to display properties visually. Advanced filtering options were implemented to give users precise control over their search.',
+                results: 'The application was praised for its intuitive interface and powerful search capabilities, leading to positive user feedback and a high rate of repeat visitors.'
+            },
+            'project3': {
+                title: 'Travel Blog',
+                image: 'https://placehold.co/800x500/e2e8f0/64748b?text=Travel+Blog+Case+Study',
+                overview: 'A personal travel blog designed for a travel enthusiast to share stories, photos, and travel guides from around the world.',
+                problem: 'The client needed a platform that was easy to manage and visually appealing to showcase their high-quality photography and written content. They wanted to move away from a generic blogging service.',
+                solution: 'I designed a custom, minimalist blog with a focus on typography and imagery. The site was optimized for fast loading times and a distraction-free reading experience, built with a simple content management system.',
+                results: 'The blog received a significant increase in social media shares and a growing audience, establishing the client as a respected voice in the travel community.'
+            }
+        };
+
+        // Get the modal element and close button
+        const modal = document.getElementById("caseStudyModal");
+        const closeModalButton = document.querySelector(".close-button");
+
+        // Open modal and populate content
+        function openModal(projectId) {
+            const data = projectData[projectId];
+            if (data) {
+                document.getElementById('modal-title').textContent = data.title;
+                document.getElementById('modal-overview').textContent = data.overview;
+                document.getElementById('modal-problem').textContent = data.problem;
+                document.getElementById('modal-solution').textContent = data.solution;
+                document.getElementById('modal-results').textContent = data.results;
+                
+                const imageContainer = document.getElementById('modal-image-container');
+                imageContainer.innerHTML = `<img src="${data.image}" alt="${data.title}" class="rounded-lg w-full">`;
+
+                modal.style.display = "block";
+                document.body.style.overflow = "hidden"; // Prevent scrolling
+            }
+        }
+
+        // Close modal
+        function closeModal() {
+            modal.style.display = "none";
+            document.body.style.overflow = "auto"; // Re-enable scrolling
+        }
+
+        // Close the modal if the user clicks outside of it
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        };
+
+        // Sidebar script
+        function openSidebar() {
+            document.getElementById("sidebar").style.width = "250px";
+            document.body.style.overflow = "hidden"; // Prevent background scrolling
+        }
+
+        function closeSidebar() {
+            document.getElementById("sidebar").style.width = "0";
+            document.body.style.overflow = "auto"; // Re-enable scrolling
+        }
+
+        document.getElementById('open-sidebar').addEventListener('click', openSidebar);
+
+        // Contact form script
+        document.getElementById('contact-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const form = event.target;
+            const statusMessage = document.getElementById('status-message');
+
+            const name = form.name.value;
+            const email = form.email.value;
+            const message = form.message.value;
+
+            // Simple validation
+            if (!name || !email || !message) {
+                statusMessage.textContent = 'Please fill out all fields.';
+                statusMessage.style.color = '#ef4444';
+                return;
+            }
+
+            statusMessage.textContent = 'Sending...';
+            statusMessage.style.color = '#1f2937';
+
+            // Simulate API call
+            setTimeout(() => {
+                statusMessage.textContent = 'Message sent successfully!';
+                statusMessage.style.color = '#22c55e';
+                form.reset();
+            }, 2000);
+        });
+
+        // Tic-Tac-Toe Game Logic
+        const gameBoard = document.getElementById('game-board');
+        const gameStatus = document.getElementById('game-status');
+        const resetButton = document.getElementById('reset-button');
+        
+        let board = ['', '', '', '', '', '', '', '', ''];
+        let currentPlayer = 'X';
+        let gameActive = true;
+
+        // Function to check for a win or draw
+        function checkWin() {
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // Rows
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // Columns
+                [0, 4, 8], [2, 4, 6]            // Diagonals
+            ];
+
+            for (const pattern of winPatterns) {
+                const [a, b, c] = pattern;
+                if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                    gameActive = false;
+                    gameStatus.textContent = `Player ${board[a]} wins!`;
+                    return true;
+                }
+            }
+
+            if (!board.includes('')) {
+                gameActive = false;
+                gameStatus.textContent = "It's a draw!";
+                return true;
+            }
+
+            return false;
+        }
+
+        // Logic for the computer's move (simple AI)
+        function computerMove() {
+            // Find all available (empty) cells
+            const availableCells = board.map((val, idx) => val === '' ? idx : null).filter(val => val !== null);
+            
+            if (availableCells.length > 0 && gameActive) {
+                // Choose a random cell from the available ones
+                const randomIndex = Math.floor(Math.random() * availableCells.length);
+                const cellIndex = availableCells[randomIndex];
+                
+                board[cellIndex] = 'O';
+                renderBoard();
+                
+                if (!checkWin()) {
+                    currentPlayer = 'X';
+                    gameStatus.textContent = "Your Turn (Player X)";
+                }
+            }
+        }
+
+        // Handle a player's click on a cell
+        function handleCellClick(index) {
+            if (!gameActive || board[index] !== '') return;
+
+            board[index] = currentPlayer;
+            renderBoard();
+
+            if (!checkWin()) {
+                currentPlayer = 'O';
+                gameStatus.textContent = "Computer's Turn (Player O)";
+                setTimeout(computerMove, 500); // Add a small delay for a better user experience
+            }
+        }
+
+        // Render the game board from the board array
+        function renderBoard() {
+            gameBoard.innerHTML = '';
+            board.forEach((cellValue, index) => {
+                const cell = document.createElement('div');
+                cell.classList.add('cell', cellValue === 'X' ? 'x-color' : 'o-color');
+                cell.textContent = cellValue;
+                cell.addEventListener('click', () => handleCellClick(index));
+                gameBoard.appendChild(cell);
+            });
+        }
+
+        // Reset the game to its initial state
+        function resetGame() {
+            board = ['', '', '', '', '', '', '', '', ''];
+            currentPlayer = 'X';
+            gameActive = true;
+            gameStatus.textContent = "Your Turn (Player X)";
+            renderBoard();
+        }
+
+        resetButton.addEventListener('click', resetGame);
+        renderBoard(); // Initial render on page load
+    </script>
+</body>
+</html>
